@@ -1,0 +1,36 @@
+# Image Enhancer App Manifest
+
+id: image-enhancer
+name: Image Enhancer
+description: Enhance images with AI upscaling and restoration
+icon: fa-wand-magic-sparkles
+color: "#0ea5e9"
+version: 0.1.0
+enabled: true
+
+tags:
+  - media
+  - image
+  - enhancement
+  - ai
+
+capabilities:
+  - ui.layout
+  - fs.app_data
+  - audit.write
+  - exec.docker
+
+# Real-ESRGAN processing container (CPU-friendly)
+requiredImages:
+  - image: kociolek/real-esrgan:latest
+    lifecycle: on-demand
+
+navigation:
+  - id: enhance
+    label: Enhance Images
+    icon: fa-wand-magic-sparkles
+    page: index.php
+  - id: history
+    label: Enhancement History
+    icon: fa-clock-rotate-left
+    page: history.php

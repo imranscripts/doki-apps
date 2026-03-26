@@ -1,0 +1,44 @@
+id: background-removal
+name: "Background Removal"
+description: "Preview-safe image background removal workspace for uploading, simulating cutouts, and tracking recent jobs."
+icon: fa-scissors
+color: "#2563eb"
+version: 1.1.0
+enabled: true
+tags:
+  - image
+  - productivity
+  - starter
+capabilities:
+  - ui.layout
+  - fs.app_data
+  - audit.write
+  - exec.docker
+requiredServices:
+  - name: background-remover
+    image: danielgatis/rembg:latest
+    platform: linux/amd64
+    port: 7000
+    hostPort: 0
+    healthPath: /api
+    args:
+      - s
+      - --host
+      - 0.0.0.0
+      - --port
+      - "7000"
+      - --log_level
+      - info
+navigation:
+  - id: home
+    label: Home
+    icon: fa-house
+    page: index.php
+  - id: history
+    label: History
+    icon: fa-clock
+    page: history.php
+releaseNotes:
+  - Adds Docker-backed background removal integration with preview-safe fallback.
+  - Keeps recent job history and settings storage in app-local data.
+  - Adds a dedicated history page for recent removals.

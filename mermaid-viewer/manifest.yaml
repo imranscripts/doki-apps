@@ -1,0 +1,33 @@
+# Mermaid Diagram Viewer App Manifest
+# Displays and renders Mermaid diagrams from uploaded files or direct input
+
+id: mermaid-viewer
+name: Mermaid Viewer
+description: View and render Mermaid diagrams from uploaded files or direct input
+icon: fa-project-diagram
+color: "#10b981"
+version: 1.2.1
+enabled: true
+
+# Tags for organization and discovery
+tags:
+  - visualization
+  - diagram
+  - viewer
+  - markdown
+
+# This app is sandboxed - minimal capabilities
+capabilities:
+  - ui.layout
+  - fs.app_data
+  - audit.write
+
+navigation:
+  - id: viewer
+    label: Diagram Viewer
+    icon: fa-project-diagram
+    page: index.php
+  - id: gallery
+    label: Diagram Gallery
+    icon: fa-images
+    page: gallery.php

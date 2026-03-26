@@ -1,0 +1,43 @@
+id: weather
+name: Weather
+description: Search current weather for any city and keep recent lookups
+icon: fa-cloud-sun
+color: "#0ea5e9"
+version: 1.0.1
+enabled: true
+
+tags:
+  - utility
+  - weather
+  - forecast
+  - location
+
+capabilities:
+  - ui.layout
+  - fs.app_data
+  - audit.write
+
+navigation:
+  - id: lookup
+    label: Weather Lookup
+    icon: fa-search-location
+    page: index.php
+  - id: history
+    label: Search History
+    icon: fa-history
+    page: history.php
+
+releaseNotes:
+  - Replaced the weather lookup parser with Open-Meteo based search and forecast requests
+  - Improved errors for missing cities and temporary upstream failures
+  - Kept search history behavior unchanged
+
+breaking: false
+
+releases:
+  - version: 1.0.1
+    date: 2026-03-19
+    notes:
+      - Replaced the weather lookup parser with Open-Meteo based search and forecast requests
+      - Improved errors for missing cities and temporary upstream failures
+      - Kept search history behavior unchanged

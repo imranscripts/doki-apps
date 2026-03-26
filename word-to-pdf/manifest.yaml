@@ -1,0 +1,47 @@
+# Word to PDF Converter App Manifest
+# Converts Word documents (.doc, .docx) to PDF format using Gotenberg
+
+id: word-to-pdf
+name: Word to PDF
+description: Convert Word documents to PDF format with high fidelity
+icon: fa-file-pdf
+color: "#dc2626"
+version: 2.0.0
+enabled: true
+
+# Tags for organization and discovery
+tags:
+  - media
+  - document
+  - conversion
+  - pdf
+
+# This app requires Docker execution to run Gotenberg
+# Minimum trust level: TRUST_TRUSTED (level 2)
+capabilities:
+  - ui.layout
+  - fs.app_data
+  - audit.write
+  - exec.docker
+
+# Custom runtime - app runs in its own FPM container with these extensions
+runtime:
+  phpExtensions:
+    - zip  # For Download All feature (native ZipArchive)
+
+# Required services - Doki manages these automatically
+requiredServices:
+  - name: gotenberg
+    image: gotenberg/gotenberg:8
+    port: 3000
+    healthcheck: /health
+
+navigation:
+  - id: convert
+    label: Convert Documents
+    icon: fa-file-upload
+    page: index.php
+  - id: history
+    label: Conversion History
+    icon: fa-history
+    page: history.php

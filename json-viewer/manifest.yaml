@@ -1,0 +1,35 @@
+# JSON Viewer App Manifest
+# A powerful JSON viewer, beautifier, validator, and converter
+
+id: json-viewer
+name: JSON Viewer
+description: View, beautify, validate, fix, and export JSON with advanced features
+icon: fa-code
+color: "#f59e0b"
+version: 1.0.0
+enabled: true
+
+# Tags for organization and discovery
+tags:
+  - utility
+  - developer
+  - json
+  - data
+  - conversion
+  - editor
+
+# This app is sandboxed - minimal capabilities
+capabilities:
+  - ui.layout
+  - fs.app_data
+  - audit.write
+
+navigation:
+  - id: editor
+    label: JSON Editor
+    icon: fa-code
+    page: index.php
+  - id: history
+    label: History
+    icon: fa-history
+    page: history.php
