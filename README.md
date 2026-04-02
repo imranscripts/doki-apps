@@ -1,4 +1,4 @@
-# Extracted Doki Apps
+# Doki Apps
 
 These app folders were moved out of the main repo so they can live in a separate app-source repository.
 
