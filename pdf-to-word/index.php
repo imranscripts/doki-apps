@@ -2,64 +2,17 @@
 /**
  * PDF to Word Converter
  * 
- * Converts PDF documents to editable Word format using Gotenberg.
+ * Converts PDF documents to editable DOCX files using pdf2docx.
  */
 
 // Bootstrap checks if this app needs to run in custom FPM container
 require_once __DIR__ . '/../../includes/app-bootstrap.php';
 require_once __DIR__ . '/../../includes/AppContext.php';
+require_once __DIR__ . '/lib.php';
 
 $app = new AppContext('pdf-to-word');
 $user = $app->requireAuth();
 $layout = $app->getLayout();
-
-if (!$app->can(AppCapabilities::EXEC_DOCKER)) {
-    die("This app requires Docker execution capability.");
-}
-
-/**
- * Convert PDF to Word using Gotenberg
- */
-function convertPdfToWord($app, string $inputPath, string $outputPath): array {
-    $serviceUrl = $app->getServiceUrl('gotenberg');
-    if (!$serviceUrl) {
-        return ['success' => false, 'error' => 'Service not available'];
-    }
-    
-    $url = $serviceUrl . '/forms/pdfengines/convert';
-    
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => [
-            'files' => new CURLFile($inputPath, 'application/pdf', basename($inputPath)),
-            'pdfa' => 'PDF/A-3b',
-        ],
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 180,
-    ]);
-    
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $error = curl_error($ch);
-    curl_close($ch);
-    
-    if ($error) {
-        return ['success' => false, 'error' => "Connection error: {$error}"];
-    }
-    
-    if ($httpCode !== 200) {
-        return ['success' => false, 'error' => "Conversion failed (HTTP {$httpCode})"];
-    }
-    
-    $outputDir = dirname($outputPath);
-    if (!is_dir($outputDir)) {
-        mkdir($outputDir, 0755, true);
-    }
-    
-    $bytes = file_put_contents($outputPath, $response);
-    return $bytes ? ['success' => true, 'size' => $bytes] : ['success' => false, 'error' => 'Failed to save file'];
-}
 
 /**
  * Save conversion to history
@@ -74,15 +27,13 @@ function saveToHistory($app, array $record): void {
 // Handle status check
 if (isset($_GET['action']) && $_GET['action'] === 'status') {
     header('Content-Type: application/json');
-    
-    $health = $app->checkServiceHealth('gotenberg');
-    if ($health['healthy']) {
-        echo json_encode(['running' => true]);
-        exit;
-    }
-    
-    $result = $app->ensureServiceRunning('gotenberg');
-    echo json_encode(['running' => $result['success'], 'starting' => !$result['success'], 'error' => $result['error'] ?? null]);
+
+    $result = pdfToWordCheckConverter($app);
+    echo json_encode([
+        'running' => $result['success'],
+        'starting' => false,
+        'error' => $result['success'] ? null : ($result['error'] ?? 'Converter unavailable'),
+    ]);
     exit;
 }
 
@@ -131,10 +82,10 @@ if (isset($_GET['action']) && $_GET['action'] === 'download-all' && !empty($_GET
 // Handle AJAX conversion
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WITH'])) {
     header('Content-Type: application/json');
-    
-    $service = $app->ensureServiceRunning('gotenberg');
-    if (!$service['success']) {
-        echo json_encode(['success' => false, 'error' => $service['error']]);
+
+    $converter = pdfToWordCheckConverter($app);
+    if (!$converter['success']) {
+        echo json_encode(['success' => false, 'error' => $converter['error'] ?? 'Converter unavailable']);
         exit;
     }
     
@@ -180,7 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
             continue;
         }
         
-        $result = convertPdfToWord($app, $uploadPath, $wordPath);
+        $result = pdfToWordConvertFile($app, $uploadPath, $wordPath);
         
         if ($result['success']) {
             $wordSize = filesize($wordPath);
@@ -279,13 +230,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
                 <div class="converter">
                     <div class="service-status">
                         <div class="status-dot" id="statusDot"></div>
-                        <span id="statusText">Checking service...</span>
+                        <span id="statusText">Checking converter...</span>
                     </div>
                     
                     <div class="info-banner">
                         <strong><i class="fas fa-info-circle"></i> About PDF to Word Conversion</strong>
-                        Converts PDF documents to editable Word format. Best results with text-based PDFs. 
-                        Scanned PDFs or PDFs with complex layouts may require additional formatting.
+                        Converts PDFs to real DOCX files with layout reconstruction. Text-based PDFs can preserve
+                        much more structure, including many tables and images. Scanned PDFs, rotated text, and very
+                        complex layouts may still need manual cleanup after conversion.
                     </div>
                     
                     <div class="upload-box" id="uploadBox">

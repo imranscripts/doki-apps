@@ -6,7 +6,7 @@ name: PDF to Word
 description: Convert PDF documents to editable Word format
 icon: fa-file-word
 color: "#2563eb"
-version: 1.0.0
+version: 1.1.0
 enabled: true
 
 # Tags for organization and discovery
@@ -20,19 +20,13 @@ capabilities:
   - ui.layout
   - fs.app_data
   - audit.write
-  - exec.docker
 
-# Custom runtime - app runs in its own FPM container with these extensions
+# Custom runtime - app runs in its own FPM container with DOCX and PDF conversion tools
 runtime:
   phpExtensions:
-    - zip  # For Download All feature (native ZipArchive)
-
-# Uses same Gotenberg service as word-to-pdf
-requiredServices:
-  - name: gotenberg
-    image: gotenberg/gotenberg:8
-    port: 3000
-    healthcheck: /health
+    - zip
+  pythonPackages:
+    - pdf2docx==0.5.12
 
 navigation:
   - id: convert
