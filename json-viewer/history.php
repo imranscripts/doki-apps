@@ -75,12 +75,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     }
 }
 
-// Handle load (GET request)
+// Handle load (GET request) — redirect with just the ID, index.php reads content server-side
 $loadId = $_GET['load'] ?? '';
 if ($loadId) {
     foreach ($history as $item) {
         if (($item['id'] ?? '') === $loadId) {
-            header('Location: index.php?content=' . urlencode($item['content']));
+            header('Location: index.php?history_id=' . urlencode($loadId));
             exit;
         }
     }

@@ -6,7 +6,7 @@ name: JSON Viewer
 description: View, beautify, validate, fix, and export JSON with advanced features
 icon: fa-code
 color: "#f59e0b"
-version: 1.0.0
+version: 1.1.0
 enabled: true
 
 # Tags for organization and discovery
@@ -33,3 +33,15 @@ navigation:
     label: History
     icon: fa-history
     page: history.php
+
+releases:
+  - version: 1.1.0
+    date: 2026-04-20
+    notes:
+      - Added JSON repair (jsonrepair v3) to auto-fix malformed JSON
+      - Added filter and search workbench for browsing and filtering JSON data
+      - Added column selection for CSV export
+      - Added export label support for named CSV filenames
+      - Fixed history load to use server-side ID lookup instead of passing JSON content in the URL
+      - Fixed flattenJson array key bug that caused incorrect dot-notation keys
+    breaking: false

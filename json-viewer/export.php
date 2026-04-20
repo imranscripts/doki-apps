@@ -1,8 +1,8 @@
 <?php
 /**
- * JSON Viewer App - Excel Export Handler
- * 
- * Exports JSON data to Excel (.xlsx) with dot notation for nested structures.
+ * JSON Viewer App - CSV Export Handler
+ *
+ * Exports JSON data to CSV with dot notation for nested structures.
  */
 
 require_once __DIR__ . '/../../includes/AppContext.php';
@@ -16,15 +16,46 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $jsonData = $_POST['json_data'] ?? '';
+$exportLabel = $_POST['export_label'] ?? 'source';
+$exportColumnsRaw = $_POST['export_columns'] ?? '';
 if (!$jsonData) {
     http_response_code(400);
     die('No JSON data provided');
 }
 
 $data = json_decode($jsonData, true);
-if ($data === null) {
+if (json_last_error() !== JSON_ERROR_NONE) {
     http_response_code(400);
     die('Invalid JSON data');
+}
+
+$selectedColumns = null;
+if ($exportColumnsRaw !== '') {
+    $decodedColumns = json_decode($exportColumnsRaw, true);
+
+    if (json_last_error() !== JSON_ERROR_NONE || !is_array($decodedColumns)) {
+        http_response_code(400);
+        die('Invalid export column selection');
+    }
+
+    $selectedColumns = [];
+    foreach ($decodedColumns as $column) {
+        if (!is_string($column)) {
+            continue;
+        }
+
+        $column = trim($column);
+        if ($column === '' || in_array($column, $selectedColumns, true)) {
+            continue;
+        }
+
+        $selectedColumns[] = $column;
+    }
+
+    if (empty($selectedColumns)) {
+        http_response_code(400);
+        die('No columns selected for export');
+    }
 }
 
 // Flatten JSON with dot notation
@@ -46,7 +77,8 @@ function flattenJson($data, $prefix = '', $result = []) {
         } else {
             // Indexed array: keep as array notation in key
             foreach ($data as $index => $item) {
-                $newKey = $prefix ? "$prefix[$index]" : "[$index]";
+                // Use concatenation so PHP does not treat [$index] as a string offset on $prefix.
+                $newKey = $prefix ? $prefix . '[' . $index . ']' : '[' . $index . ']';
                 if (is_array($item) || is_object($item)) {
                     $result = flattenJson($item, $newKey, $result);
                 } else {
@@ -105,7 +137,26 @@ foreach ($rows as $row) {
     $allKeys = array_merge($allKeys, array_keys($row));
 }
 $allKeys = array_unique($allKeys);
-sort($allKeys);
+
+if ($selectedColumns !== null) {
+    $availableKeys = array_flip($allKeys);
+    $orderedKeys = [];
+
+    foreach ($selectedColumns as $column) {
+        if (isset($availableKeys[$column])) {
+            $orderedKeys[] = $column;
+        }
+    }
+
+    if (empty($orderedKeys)) {
+        http_response_code(400);
+        die('Selected columns were not found in the exported data');
+    }
+
+    $allKeys = $orderedKeys;
+} else {
+    sort($allKeys);
+}
 
 // Ensure all rows have all keys (fill missing with empty)
 foreach ($rows as &$row) {
@@ -126,7 +177,6 @@ foreach ($rows as &$row) {
 unset($row);
 
 // Generate CSV (simpler and works everywhere)
-// For proper XLSX, we'd need a library, but CSV is Excel-compatible
 $csvContent = '';
 $csvContent .= "\xEF\xBB\xBF"; // UTF-8 BOM for Excel
 
@@ -147,10 +197,17 @@ foreach ($rows as $row) {
 }
 
 // Generate filename
-$filename = 'json-export-' . date('Y-m-d-His') . '.csv';
+$safeLabel = preg_replace('/[^a-z0-9_-]+/i', '-', (string)$exportLabel);
+$safeLabel = trim($safeLabel, '-');
+$filenameParts = ['json-export'];
+if ($safeLabel !== '') {
+    $filenameParts[] = strtolower($safeLabel);
+}
+$filenameParts[] = date('Y-m-d-His');
+$filename = implode('-', $filenameParts) . '.csv';
 
 // Log export
-$app->audit('json_exported', null, 'Exported JSON to Excel (CSV format)');
+$app->audit('json_exported', null, 'Exported JSON to CSV');
 
 // Send file
 header('Content-Type: text/csv; charset=UTF-8');
